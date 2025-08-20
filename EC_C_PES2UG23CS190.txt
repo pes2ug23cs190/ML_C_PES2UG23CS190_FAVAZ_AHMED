@@ -1,0 +1,61 @@
+import numpy as np
+
+def entropy(dataset: np.ndarray) -> float:
+    """
+    Compute entropy of the dataset.
+    """
+    if dataset.size == 0:
+        return 0.0
+
+    labels = dataset[:, -1]
+    classes, freq = np.unique(labels, return_counts=True)
+    probs = freq / freq.sum()
+
+    return round(-np.sum([p * np.log2(p) for p in probs if p > 0]), 4)
+
+
+def attribute_avg_entropy(dataset: np.ndarray, col: int) -> float:
+    """
+    Compute weighted average entropy for a given attribute.
+    """
+    if dataset.size == 0 or col < 0 or col >= dataset.shape[1] - 1:
+        return 0.0
+
+    values, counts = np.unique(dataset[:, col], return_counts=True)
+    total = dataset.shape[0]
+
+    weighted_entropy = 0.0
+    for val, count in zip(values, counts):
+        subset = dataset[dataset[:, col] == val]
+        weighted_entropy += (count / total) * entropy(subset)
+
+    return round(weighted_entropy, 4)
+
+
+def information_gain(dataset: np.ndarray, col: int) -> float:
+    """
+    Compute information gain for a given attribute.
+    """
+    if dataset.size == 0:
+        return 0.0
+
+    base_entropy = entropy(dataset)
+    avg_entropy = attribute_avg_entropy(dataset, col)
+
+    return round(base_entropy - avg_entropy, 4)
+
+
+def choose_best_attribute(dataset: np.ndarray) -> tuple:
+    """
+    Select the attribute with the highest information gain.
+    Returns:
+      - dict of attribute -> information gain
+      - index of best attribute
+    """
+    if dataset.size == 0 or dataset.shape[1] <= 1:
+        return {}, -1
+
+    gains = {col: information_gain(dataset, col) for col in range(dataset.shape[1] - 1)}
+    best_attr = max(gains, key=gains.get)
+
+    return gains, best_attr
